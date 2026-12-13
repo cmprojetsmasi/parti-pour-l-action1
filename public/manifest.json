@@ -1,0 +1,10 @@
+{
+  "name": "Parti pour l’Action (P.A)",
+  "short_name": "P.A RDC",
+  "description": "Plateforme officielle du Parti pour l’Action",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101D3B",
+  "theme_color": "#101D3B",
+  "lang": "fr"
+}
