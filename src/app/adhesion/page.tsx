@@ -12,9 +12,6 @@ const db = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) :
 
 export default function AdhesionPage() {
   const [provinces,setProvinces] = useState<Choice[]>([]);
-  const [territories,setTerritories] = useState<Choice[]>([]);
-  const [sectors,setSectors] = useState<Choice[]>([]);
-  const [villages,setVillages] = useState<Choice[]>([]);
   const [province,setProvince] = useState("");
   const [territory,setTerritory] = useState("");
   const [sector,setSector] = useState("");
@@ -28,9 +25,6 @@ export default function AdhesionPage() {
   const [applicationNumber,setApplicationNumber] = useState("");
 
   useEffect(()=>{ if(!db)return; db.from("pa_provinces").select("id,name").order("name").then(({data,error})=>{if(error)setNotice("Impossible de charger les provinces."); else setProvinces((data||[]) as Choice[]);}); },[]);
-  useEffect(()=>{if(!db||!province){setTerritories([]);setTerritory("");return;} db.from("pa_territories").select("id,name").eq("province_id",province).order("name").then(({data})=>setTerritories((data||[]) as Choice[]));setTerritory("");setSector("");setVillage("");},[province]);
-  useEffect(()=>{if(!db||!territory){setSectors([]);setSector("");return;} db.from("pa_sectors").select("id,name").eq("territory_id",territory).order("name").then(({data})=>setSectors((data||[]) as Choice[]));setSector("");setVillage("");},[territory]);
-  useEffect(()=>{if(!db||!sector){setVillages([]);setVillage("");return;} db.from("pa_villages").select("id,name").eq("sector_id",sector).order("name").then(({data})=>setVillages((data||[]) as Choice[]));setVillage("");},[sector]);
 
   async function submit(e:React.FormEvent){
     e.preventDefault(); if(!db)return;
@@ -38,8 +32,8 @@ export default function AdhesionPage() {
     const normalizedPhone=phone.replace(/[\\s()-]/g,"");
     const {data,error}=await db.from("pa_membership_applications").insert({
       full_name:fullName.trim(), phone:normalizedPhone, email:email.trim()||null,
-      province_id:province, territory_id:territory||null, sector_id:sector||null,
-      village_id:village||null, address_detail:address.trim()||null, status:"pending"
+      province_id:province, territory_name:territory.trim()||null, sector_name:sector.trim()||null,
+      village_name:village.trim()||null, address_detail:address.trim()||null, status:"pending"
     }).select("application_number").single();
     if(error){setNotice(error.message.includes("duplicate")?"Une demande existe déjà avec ces informations. Contactez l’administration.":"Votre demande n’a pas pu être enregistrée. Vérifiez les informations ou réessayez.");}
     else {setApplicationNumber(data.application_number);setNotice("Votre demande a bien été transmise. Elle sera examinée par l’administration du parti.");}
@@ -61,12 +55,12 @@ export default function AdhesionPage() {
           <label><span className="mb-2 block text-sm font-bold text-slate-700">Téléphone *</span><input className={inputClass} type="tel" value={phone} onChange={e=>setPhone(e.target.value)} required placeholder="+243..." /></label>
           <label><span className="mb-2 block text-sm font-bold text-slate-700">Adresse e-mail (facultatif)</span><input className={inputClass} type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nom@exemple.com"/></label>
         </div></section>
-        <section><div className="flex items-center gap-2"><MapPin className="text-pa-red" size={20}/><h2 className="text-lg font-extrabold text-pa-navy">Localisation du membre</h2></div><p className="mt-2 text-sm leading-6 text-slate-500">Sélectionnez votre lieu de résidence. Les subdivisions sont renseignées progressivement par l’administration à partir des références officielles.</p>
+        <section><div className="flex items-center gap-2"><MapPin className="text-pa-red" size={20}/><h2 className="text-lg font-extrabold text-pa-navy">Localisation du membre</h2></div><p className="mt-2 text-sm leading-6 text-slate-500">Sélectionnez votre lieu de résidence. Saisissez manuellement votre territoire ou ville, secteur ou commune, et village ou quartier.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label><span className="mb-2 block text-sm font-bold text-slate-700">Province *</span><select className={selectClass} value={province} onChange={e=>setProvince(e.target.value)} required><option value="">Choisir une province</option>{provinces.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            <label><span className="mb-2 block text-sm font-bold text-slate-700">Territoire / ville</span><select className={selectClass} value={territory} onChange={e=>setTerritory(e.target.value)} disabled={!province||!territories.length}><option value="">{province?(territories.length?"Choisir":"Non encore renseigné"):"Choisir d’abord la province"}</option>{territories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-            <label><span className="mb-2 block text-sm font-bold text-slate-700">Secteur / commune</span><select className={selectClass} value={sector} onChange={e=>setSector(e.target.value)} disabled={!territory||!sectors.length}><option value="">{territory?(sectors.length?"Choisir":"Non encore renseigné"):"Choisir d’abord le territoire"}</option>{sectors.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-            <label><span className="mb-2 block text-sm font-bold text-slate-700">Village / quartier</span><select className={selectClass} value={village} onChange={e=>setVillage(e.target.value)} disabled={!sector||!villages.length}><option value="">{sector?(villages.length?"Choisir":"Non encore renseigné"):"Choisir d’abord le secteur"}</option>{villages.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+            <label><span className="mb-2 block text-sm font-bold text-slate-700">Territoire / ville</span><input className={inputClass} value={territory} onChange={e=>setTerritory(e.target.value)} maxLength={120} placeholder="Saisir le territoire ou la ville"/></label>
+            <label><span className="mb-2 block text-sm font-bold text-slate-700">Secteur / commune</span><input className={inputClass} value={sector} onChange={e=>setSector(e.target.value)} maxLength={120} placeholder="Saisir le secteur ou la commune"/></label>
+            <label><span className="mb-2 block text-sm font-bold text-slate-700">Village / quartier</span><input className={inputClass} value={village} onChange={e=>setVillage(e.target.value)} maxLength={120} placeholder="Saisir le village ou le quartier"/></label>
             <label className="sm:col-span-2"><span className="mb-2 block text-sm font-bold text-slate-700">Adresse ou précision (facultatif)</span><input className={inputClass} value={address} onChange={e=>setAddress(e.target.value)} maxLength={250} placeholder="Avenue, numéro, repère…"/></label>
           </div>
         </section>
